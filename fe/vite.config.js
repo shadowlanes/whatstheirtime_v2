@@ -18,7 +18,7 @@ export default defineConfig({
         short_name: "what's their time",
         description:
           "Track friends across timezones with real-time weather and air quality",
-        theme_color: "#6366f1",
+        theme_color: "#111111",
         background_color: "#ffffff",
         display: "standalone",
         scope: "/",

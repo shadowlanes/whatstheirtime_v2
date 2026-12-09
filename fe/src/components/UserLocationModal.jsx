@@ -87,14 +87,14 @@ export function UserLocationModal({ open, onOpenChange, currentLocation, onSave 
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px] rounded-2xl border-border">
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Your Location</DialogTitle>
+          <DialogTitle>Your Location</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
           <div className="grid gap-2 relative">
-            <Label htmlFor="city" className="font-semibold">City</Label>
+            <Label htmlFor="city">City</Label>
             <Input
               id="city"
               placeholder="Search for a city..."
@@ -109,23 +109,23 @@ export function UserLocationModal({ open, onOpenChange, currentLocation, onSave 
                 // Delay to allow click on suggestion
                 setTimeout(() => setShowSuggestions(false), 200);
               }}
-              className="rounded-xl"
+             
             />
 
             {/* City suggestions dropdown */}
             {showSuggestions && filteredCities.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-xl shadow-lg z-50 max-h-60 overflow-auto">
+              <div className="absolute top-full left-0 right-0 mt-1 bg-card border-2 border-foreground z-50 max-h-60 overflow-auto">
                 {filteredCities.map((city, index) => (
                   <button
                     key={`${city.name}-${city.country_code}-${index}`}
-                    className="w-full px-4 py-3 text-left hover:bg-accent transition-colors flex items-center gap-3 first:rounded-t-xl last:rounded-b-xl"
+                    className="w-full px-4 py-3 text-left hover:bg-muted transition-colors flex items-center gap-3 border-b border-muted last:border-b-0"
                     onMouseDown={() => handleCitySelect(city)}
                   >
                     <span
                       className={`fi fi-${city.country_code.toLowerCase()} text-lg`}
                     />
                     <span className="font-medium">{city.name}</span>
-                    <span className="text-xs text-muted-foreground ml-auto bg-muted px-2 py-0.5 rounded-full">
+                    <span className="text-xs text-muted-foreground ml-auto border border-foreground px-1.5 py-0.5 font-semibold">
                       {city.country_code}
                     </span>
                   </button>
@@ -135,7 +135,7 @@ export function UserLocationModal({ open, onOpenChange, currentLocation, onSave 
 
             {selectedCity && (
               <p className="text-xs text-muted-foreground flex items-center gap-2">
-                <span className="bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full font-medium">
+                <span className="bg-foreground text-background px-2 py-0.5 font-semibold">
                   {selectedCity.timezone_id}
                 </span>
               </p>
@@ -145,11 +145,11 @@ export function UserLocationModal({ open, onOpenChange, currentLocation, onSave 
 
         <DialogFooter className="gap-2 sm:gap-2">
           {currentLocation?.city && (
-            <Button variant="outline" onClick={handleClearLocation} className="rounded-xl">
+            <Button variant="outline" onClick={handleClearLocation}>
               Clear Location
             </Button>
           )}
-          <Button onClick={handleSave} disabled={!selectedCity} className="rounded-xl bg-primary hover:bg-primary/90 shadow-lg">
+          <Button onClick={handleSave} disabled={!selectedCity}>
             Save
           </Button>
         </DialogFooter>

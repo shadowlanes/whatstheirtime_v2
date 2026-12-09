@@ -3,7 +3,8 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -14,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Globe, Settings, LogOut } from "lucide-react";
+import { Plus, Menu, LogOut } from "lucide-react";
 import { FriendCard } from "./FriendCard";
 import { FriendModal } from "./FriendModal";
 import { DeleteConfirmModal } from "./DeleteConfirmModal";
@@ -53,11 +54,17 @@ export function Dashboard({ user, onSignOut }) {
   const [userLocationModalOpen, setUserLocationModalOpen] = useState(false);
   const [isScrubberVisible, setIsScrubberVisible] = useState(false);
 
-  // DnD sensors
+  // DnD sensors: mouse drags the handle; on touch, long-press a row to reorder
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: {
         distance: 8,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 300,
+        tolerance: 8,
       },
     }),
     useSensor(KeyboardSensor, {
@@ -269,6 +276,9 @@ export function Dashboard({ user, onSignOut }) {
 
   // Calculate stats
   const uniqueTimezones = new Set(friends.map((f) => f.timezone_id)).size;
+  const friendsLabel = `${friends.length} ${friends.length === 1 ? "friend" : "friends"}`;
+  const zonesLabel = `${uniqueTimezones} ${uniqueTimezones === 1 ? "zone" : "zones"}`;
+  const userInitial = (user.name || user.email || "?").trim()[0]?.toUpperCase() || "?";
 
   if (loading) {
     return (
@@ -281,70 +291,51 @@ export function Dashboard({ user, onSignOut }) {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center gap-3">
-          <h1 className="text-lg sm:text-xl font-extrabold gradient-text">
-            what's their time
-          </h1>
+      <nav className="bg-background sticky top-0 z-50">
+        <div className="max-w-[960px] mx-auto px-4 md:px-6">
+          <div className="h-16 md:h-[72px] border-b-4 border-foreground flex items-center gap-4 md:gap-6">
+            <h1 className="font-display font-extrabold text-xl tracking-[-0.02em]">
+              whats their time<span className="text-primary">.</span>
+            </h1>
 
-          {/* Stats: Friends + Timezones */}
-          <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-            <div className="flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">{friends.length}</span>
+            {/* Desktop: stats, avatar, sign out */}
+            <div className="hidden md:flex items-center gap-5 ml-auto text-[13px] font-semibold uppercase tracking-[0.06em]">
+              <span>{friendsLabel}</span>
+              <span>{zonesLabel}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">{uniqueTimezones}</span>
-            </div>
-          </div>
-
-          {/* Desktop: Full user info + sign out */}
-          <div className="hidden sm:flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              {user.image && (
-                <img
-                  src={user.image}
-                  alt={user.name}
-                  className="w-8 h-8 rounded-full ring-2 ring-primary/20"
-                />
-              )}
-              <span className="text-sm font-medium text-foreground">
-                {user.name}
-              </span>
-            </div>
-            <button
-              onClick={onSignOut}
-              className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              Sign Out
-            </button>
-          </div>
-
-          {/* Mobile: Avatar + Settings icon */}
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="sm:hidden flex items-center gap-2 hover:opacity-80 transition-opacity"
-          >
-            {user.image ? (
-              <img
-                src={user.image}
-                alt={user.name}
-                className="w-8 h-8 rounded-full ring-2 ring-primary/20"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                <Settings className="h-5 w-5 text-primary" />
+            <div className="hidden md:flex items-center gap-3">
+              <div className="w-8 h-8 bg-foreground text-background flex items-center justify-center text-[13px] font-bold" title={user.name} aria-hidden="true">
+                {userInitial}
               </div>
-            )}
-          </button>
+              <button
+                onClick={onSignOut}
+                className="h-11 text-sm underline underline-offset-4 hover:text-primary transition-colors"
+              >
+                Sign out
+              </button>
+            </div>
+
+            {/* Mobile: avatar + menu */}
+            <div className="md:hidden flex items-center gap-1 ml-auto">
+              <div className="w-8 h-8 bg-foreground text-background flex items-center justify-center text-[13px] font-bold" aria-hidden="true">
+                {userInitial}
+              </div>
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className="w-11 h-11 flex items-center justify-center hover:bg-foreground hover:text-background transition-colors"
+                aria-label="Menu"
+              >
+                <Menu className="h-5 w-5" strokeWidth={2} />
+              </button>
+            </div>
+          </div>
         </div>
       </nav>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-[960px] mx-auto px-4 md:px-6 pb-32">
         {/* Error display */}
         {error && (
-          <div className="mb-4 p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-destructive font-medium">
+          <div className="mt-4 p-4 bg-primary text-primary-foreground font-semibold">
             {error}
           </div>
         )}
@@ -361,23 +352,24 @@ export function Dashboard({ user, onSignOut }) {
 
         {/* Friend List */}
         {friends.length === 0 ? (
-          <div className="text-center py-20 bg-card/60 backdrop-blur-sm border-2 border-dashed border-border rounded-2xl">
-            <div className="w-16 h-16 mx-auto bg-primary rounded-2xl flex items-center justify-center mb-4">
-              <Users className="h-8 w-8 text-primary-foreground" />
-            </div>
-            <h3 className="text-2xl font-bold mb-2">No friends yet</h3>
-            <p className="text-muted-foreground mb-6">
+          <div className="py-16 md:py-20 border-b border-foreground">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">Friends</p>
+            <h3 className="font-display font-extrabold text-4xl md:text-5xl tracking-tight mt-2">No friends yet<span className="text-primary">.</span></h3>
+            <p className="text-muted-foreground mt-3 mb-6">
               Add your first friend to start tracking their time!
             </p>
-            <Button
-              onClick={handleAdd}
-              className="gap-2 bg-primary hover:bg-primary/90 shadow-lg font-semibold"
-            >
+            <Button onClick={handleAdd} className="gap-2">
               <Plus className="h-4 w-4" />
               Add Friend
             </Button>
           </div>
         ) : (
+          <>
+          {/* Mobile: stats bar above the list */}
+          <div className="md:hidden flex justify-between pt-5 pb-2 border-b border-foreground text-xs font-semibold uppercase tracking-[0.06em]">
+            <span>{friendsLabel}</span>
+            <span>{zonesLabel}</span>
+          </div>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -387,7 +379,7 @@ export function Dashboard({ user, onSignOut }) {
               items={friends.map((f) => f.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-3">
+              <div>
                 {friends.map((friend) => (
                   <FriendCard
                     key={friend.id}
@@ -400,16 +392,18 @@ export function Dashboard({ user, onSignOut }) {
               </div>
             </SortableContext>
           </DndContext>
+          </>
         )}
       </main>
 
       {/* FAB (Floating Action Button) */}
       <button
         onClick={handleAdd}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center z-40 active:scale-95"
+        className="fixed bottom-4 right-6 md:bottom-8 md:right-8 h-14 md:h-[60px] px-5 md:px-6 bg-primary hover:bg-[#A3000B] text-primary-foreground text-base font-semibold flex items-center justify-center gap-2 transition-colors z-40 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         aria-label="Add Friend"
       >
-        <Plus className="h-6 w-6" />
+        <Plus className="h-5 w-5" strokeWidth={2.5} />
+        <span>Add friend</span>
       </button>
 
       {/* Modals */}
@@ -441,12 +435,12 @@ export function Dashboard({ user, onSignOut }) {
             <DialogTitle>Account</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-3 p-4 bg-muted">
               {user.image && (
                 <img
                   src={user.image}
                   alt={user.name}
-                  className="w-12 h-12 rounded-full ring-2 ring-primary/20"
+                  className="w-12 h-12 object-cover"
                 />
               )}
               <div className="flex-1">
@@ -466,7 +460,7 @@ export function Dashboard({ user, onSignOut }) {
               className="w-full gap-2"
             >
               <LogOut className="h-4 w-4" />
-              Log Out
+              Sign out
             </Button>
           </div>
         </DialogContent>

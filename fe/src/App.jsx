@@ -1,7 +1,5 @@
 import { useSession, signIn, signOut } from "./lib/auth-client";
 import { Dashboard } from "./components/Dashboard";
-import { Globe, Clock, Users, Sparkles } from "lucide-react";
-import { Button } from "./components/ui/button";
 
 function App() {
     const { data: session, isPending } = useSession();
@@ -20,71 +18,39 @@ function App() {
     }
 
     // Not authenticated: show landing page
+    const now = new Date();
+    const minuteDeg = now.getMinutes() * 6;
+    const hourDeg = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
+    const secondDeg = now.getSeconds() * 6;
+
     return (
-        <div className="min-h-screen bg-background overflow-hidden">
-            {/* Decorative blobs */}
-            <div className="absolute top-0 left-0 w-96 h-96 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-            <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
-            <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-accent/30 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-500" />
+        <div className="min-h-screen bg-background text-foreground px-5 sm:px-12 pb-12">
+            <header className="max-w-6xl mx-auto py-5 border-b-4 border-foreground flex items-center justify-between gap-4 flex-wrap">
+                <span className="font-display font-extrabold text-xl tracking-tight">
+                    whats their time<span className="text-primary">.</span>
+                </span>
+                <span className="text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em]">
+                    Track friends across time zones
+                </span>
+            </header>
 
-            <div className="relative flex flex-col items-center justify-center min-h-screen p-6">
-                <div className="max-w-lg w-full space-y-8 text-center">
-                    {/* Logo */}
-                    <div className="flex justify-center">
-                        <div className="relative">
-                            <div className="absolute inset-0 bg-primary rounded-2xl blur-lg opacity-50" />
-                            <div className="relative bg-primary p-4 rounded-2xl">
-                                <Globe className="h-12 w-12 text-primary-foreground" />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* App Name */}
-                    <div>
-                        <h1 className="text-5xl font-extrabold tracking-tight">
-                            <span className="gradient-text">whats their time</span>
-                        </h1>
-                        <p className="mt-4 text-xl text-muted-foreground font-medium">
-                            Track time for your friends across the world
-                        </p>
-                    </div>
-
-                    {/* Feature cards */}
-                    <div className="grid grid-cols-3 gap-4 py-8">
-                        <div className="bg-card/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-border">
-                            <div className="w-12 h-12 mx-auto bg-accent rounded-xl flex items-center justify-center mb-3">
-                                <Globe className="h-6 w-6 text-accent-foreground" />
-                            </div>
-                            <p className="text-sm font-semibold text-foreground">Global Coverage</p>
-                            <p className="text-xs text-muted-foreground mt-1">280+ cities worldwide</p>
-                        </div>
-                        <div className="bg-card/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-border">
-                            <div className="w-12 h-12 mx-auto bg-secondary rounded-xl flex items-center justify-center mb-3">
-                                <Clock className="h-6 w-6 text-secondary-foreground" />
-                            </div>
-                            <p className="text-sm font-semibold text-foreground">Live Updates</p>
-                            <p className="text-xs text-muted-foreground mt-1">Real-time sync</p>
-                        </div>
-                        <div className="bg-card/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-border">
-                            <div className="w-12 h-12 mx-auto bg-primary rounded-xl flex items-center justify-center mb-3">
-                                <Users className="h-6 w-6 text-primary-foreground" />
-                            </div>
-                            <p className="text-sm font-semibold text-foreground">Work Status</p>
-                            <p className="text-xs text-muted-foreground mt-1">9-6 detection</p>
-                        </div>
-                    </div>
-
-                    {/* Sign in button */}
-                    <div className="space-y-4">
-                        <Button
+            <main className="max-w-6xl mx-auto flex flex-wrap items-center gap-12 pt-10 sm:pt-12">
+                <section className="flex-[1_1_520px] min-w-0 flex flex-col gap-7">
+                    <h1 className="font-display font-extrabold text-6xl sm:text-8xl leading-[0.92] tracking-[-0.045em]">
+                        Their time.<br />At a glance<span className="text-primary">.</span>
+                    </h1>
+                    <p className="text-lg sm:text-xl leading-relaxed text-[#3D3D3D] max-w-[500px]">
+                        Track time for your friends across the world, with weather, air quality and whether they're at work.
+                    </p>
+                    <div className="flex items-center gap-5 flex-wrap">
+                        <button
                             onClick={() => signIn.social({
                                 provider: "google",
                                 callbackURL: window.location.origin
                             })}
-                            className="w-full py-6 text-lg gap-3 bg-primary hover:bg-primary/90 shadow-lg font-semibold"
-                            size="lg"
+                            className="h-14 px-7 bg-primary text-primary-foreground font-semibold text-base flex items-center gap-3 hover:bg-[#A3000B] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                         >
-                            <svg className="h-5 w-5" viewBox="0 0 24 24">
+                            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
                                 <path
                                     fill="currentColor"
                                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -103,15 +69,45 @@ function App() {
                                 />
                             </svg>
                             Continue with Google
-                        </Button>
-
-                        <p className="text-sm text-muted-foreground flex items-center justify-center gap-2">
-                            <Sparkles className="h-4 w-4 text-primary" />
-                            Free forever. No credit card needed.
-                        </p>
+                        </button>
+                        <span className="text-sm text-muted-foreground">Free forever. No credit card needed.</span>
                     </div>
+                </section>
+
+                {/* Railway clock, set to the visitor's time on load */}
+                <section className="flex-[0_1_380px] flex justify-center w-full sm:w-auto" aria-hidden="true">
+                    <div className="relative w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] [--tick-r:-114px] sm:[--tick-r:-152px] rounded-full border-[10px] border-foreground bg-background">
+                        {Array.from({ length: 12 }, (_, i) => (
+                            <div
+                                key={i}
+                                className="absolute left-1/2 top-1/2 w-2 h-[26px] sm:h-[34px] -ml-1 bg-foreground origin-top"
+                                style={{ transform: `rotate(${i * 30}deg) translateY(var(--tick-r))` }}
+                            />
+                        ))}
+                        <div className="absolute left-1/2 top-1/2 w-3.5 h-[28%] -ml-[7px] bg-foreground origin-bottom" style={{ transform: `translateY(-100%) rotate(${hourDeg}deg)` }} />
+                        <div className="absolute left-1/2 top-1/2 w-2.5 h-[42%] -ml-[5px] bg-foreground origin-bottom" style={{ transform: `translateY(-100%) rotate(${minuteDeg}deg)` }} />
+                        <div className="absolute left-1/2 top-1/2 w-[3px] h-[45%] -ml-[1.5px] bg-primary origin-bottom" style={{ transform: `translateY(-100%) rotate(${secondDeg}deg)` }}>
+                            <div className="absolute left-1/2 top-[8%] w-6 h-6 sm:w-[30px] sm:h-[30px] -translate-x-1/2 rounded-full bg-primary" />
+                        </div>
+                        <div className="absolute left-1/2 top-1/2 w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-primary" />
+                    </div>
+                </section>
+            </main>
+
+            <section className="max-w-6xl mx-auto mt-12 grid grid-cols-3 border-t-4 border-foreground">
+                <div className="pt-5 pr-3 sm:pr-5">
+                    <div className="font-display font-extrabold text-2xl sm:text-[40px] tracking-tight">280+</div>
+                    <div className="text-xs sm:text-sm text-[#3D3D3D]">cities worldwide</div>
                 </div>
-            </div>
+                <div className="pt-5 px-3 sm:px-5 border-l border-foreground">
+                    <div className="font-display font-extrabold text-2xl sm:text-[40px] tracking-tight">Live</div>
+                    <div className="text-xs sm:text-sm text-[#3D3D3D]">times, weather and air quality</div>
+                </div>
+                <div className="pt-5 pl-3 sm:pl-5 border-l border-foreground">
+                    <div className="font-display font-extrabold text-2xl sm:text-[40px] tracking-tight">9–6</div>
+                    <div className="text-xs sm:text-sm text-[#3D3D3D]">see who's at work</div>
+                </div>
+            </section>
         </div>
     );
 }

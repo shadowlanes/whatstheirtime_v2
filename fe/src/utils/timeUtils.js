@@ -57,66 +57,18 @@ export function getDayNightState(dt) {
 /**
  * Get display info for day/night state
  * @param {string} state - One of the time-of-day phases
- * @returns {object} {icon, label, className, cardGradient, borderColor}
+ * @returns {object} {label}
  */
 export function getDayNightDisplay(state) {
   const displays = {
-    'deep-night': {
-      icon: '🌙',
-      label: 'Deep Night',
-      className: 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200',
-      cardGradient: 'bg-gradient-to-br from-indigo-100/60 via-purple-100/40 to-slate-100/50',
-      borderColor: 'border-indigo-200'
-    },
-    'dawn': {
-      icon: '🌅',
-      label: 'Dawn',
-      className: 'bg-gradient-to-r from-rose-50 to-orange-50 text-rose-600 border border-rose-200',
-      cardGradient: 'bg-gradient-to-br from-rose-50/50 via-orange-50/40 to-amber-50/30',
-      borderColor: 'border-rose-200'
-    },
-    'morning': {
-      icon: '🌤️',
-      label: 'Morning',
-      className: 'bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-600 border border-amber-200',
-      cardGradient: 'bg-gradient-to-br from-amber-50/50 via-yellow-50/40 to-orange-50/30',
-      borderColor: 'border-amber-200'
-    },
-    'midday': {
-      icon: '☀️',
-      label: 'Midday',
-      className: 'bg-gradient-to-r from-yellow-50 to-amber-50 text-yellow-600 border border-yellow-200',
-      cardGradient: 'bg-gradient-to-br from-yellow-50/60 via-amber-50/40 to-white',
-      borderColor: 'border-yellow-200'
-    },
-    'afternoon': {
-      icon: '🌞',
-      label: 'Afternoon',
-      className: 'bg-gradient-to-r from-orange-50 to-amber-50 text-orange-600 border border-orange-200',
-      cardGradient: 'bg-gradient-to-br from-orange-50/50 via-amber-50/40 to-yellow-50/30',
-      borderColor: 'border-orange-200'
-    },
-    'sunset': {
-      icon: '🌇',
-      label: 'Sunset',
-      className: 'bg-gradient-to-r from-orange-50 to-pink-50 text-orange-600 border border-orange-200',
-      cardGradient: 'bg-gradient-to-br from-orange-50/60 via-pink-50/50 to-purple-50/30',
-      borderColor: 'border-orange-200'
-    },
-    'dusk': {
-      icon: '🌆',
-      label: 'Dusk',
-      className: 'bg-gradient-to-r from-purple-50 to-indigo-50 text-purple-600 border border-purple-200',
-      cardGradient: 'bg-gradient-to-br from-purple-50/50 via-indigo-50/40 to-blue-50/30',
-      borderColor: 'border-purple-200'
-    },
-    'evening': {
-      icon: '🌃',
-      label: 'Evening',
-      className: 'bg-gradient-to-r from-indigo-50 to-slate-50 text-indigo-600 border border-indigo-200',
-      cardGradient: 'bg-gradient-to-br from-indigo-50/60 via-slate-100/40 to-purple-50/30',
-      borderColor: 'border-indigo-200'
-    }
+    'deep-night': { label: 'Deep Night' },
+    'dawn': { label: 'Dawn' },
+    'morning': { label: 'Morning' },
+    'midday': { label: 'Midday' },
+    'afternoon': { label: 'Afternoon' },
+    'sunset': { label: 'Sunset' },
+    'dusk': { label: 'Dusk' },
+    'evening': { label: 'Evening' }
   };
 
   return displays[state] || displays['midday'];

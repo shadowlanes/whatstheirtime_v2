@@ -1,13 +1,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Pencil, Ruler, RotateCcw } from "lucide-react";
-import "flag-icons/css/flag-icons.min.css";
+import { Pencil, Ruler } from "lucide-react";
 import { getOffsetTime, formatTime, getDayNightState, getDayNightDisplay, formatTimeOffset } from "@/utils/timeUtils";
 import { getWeatherForCity } from "@/utils/weatherUtils";
-
-function getCountryFlagClass(countryCode) {
-  return `fi fi-${countryCode.toLowerCase()}`;
-}
 
 export function YouCard({
   userLocation,
@@ -28,12 +23,15 @@ export function YouCard({
   // Empty state when no location set
   if (!userLocation || !userLocation.city) {
     return (
-      <div className="rounded-2xl border-2 border-dashed border-border bg-card/40 p-6 text-center mb-6">
-        <h3 className="font-bold text-lg mb-2">Set Your Location</h3>
-        <p className="text-sm text-muted-foreground mb-4">
-          Add your city to see your time, weather, and air quality
-        </p>
-        <Button onClick={onEdit} className="gap-2">
+      <div className="border-b border-foreground py-7 mb-2 flex flex-col md:flex-row md:items-center gap-4">
+        <div className="flex-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">You</p>
+          <h3 className="font-display font-extrabold text-2xl tracking-tight mt-1">Set your location</h3>
+          <p className="text-sm text-muted-foreground mt-1">
+            Add your city to see your time, weather, and air quality
+          </p>
+        </div>
+        <Button onClick={onEdit} className="gap-2 self-start md:self-auto">
           <Pencil className="h-4 w-4" />
           Set Location
         </Button>
@@ -46,7 +44,6 @@ export function YouCard({
   const dayNightDisplay = getDayNightDisplay(dayNightState);
 
   // Scrubber handlers
-  const isOffset = timeOffsetMinutes !== 0;
   const sliderValue = timeOffsetMinutes / 60;
 
   const handleSliderChange = (e) => {
@@ -59,174 +56,90 @@ export function YouCard({
     onToggleScrubber(); // Hide scrubber when reset
   };
 
+  const [timeDigits, timeMeridiem] = formatTime(localTime).split(" ");
+  const showWeather = weather && timeOffsetMinutes === 0;
+
   return (
-    <div className="mb-6">
-      <div className="relative rounded-2xl border-2 shadow-md ring-2 ring-primary/10 bg-white transition-all border-border">
-        <div className="p-4 sm:p-5">
-          {/* Mobile Layout */}
-          <div className="flex sm:hidden items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shadow-inner flex-shrink-0">
-              <span className={`${getCountryFlagClass(userLocation.country_code)} text-xl`} />
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-base text-foreground truncate leading-tight">You</h3>
-              <p className="text-xs text-muted-foreground font-medium truncate">{userLocation.city}</p>
-            </div>
-
-            {/* Time + Weather/AQI */}
-            <div className="text-right">
-              <p className="text-2xl font-extrabold tabular-nums gradient-text leading-tight">{formatTime(localTime)}</p>
-              {weather && timeOffsetMinutes === 0 ? (
-                <div className="flex flex-col gap-0.5 mt-1 items-end">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm">{dayNightDisplay.icon}</span>
-                    <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                      {weather.temperature}°C
-                    </span>
-                  </div>
-                  {weather.airQuality?.aqi && (
-                    <span className={`text-xs font-medium ${weather.airQuality.color}`}>
-                      AQI {weather.airQuality.aqi}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${dayNightDisplay.className} mt-1`}>
-                  <span className="text-sm">{dayNightDisplay.icon}</span>
-                </span>
-              )}
-            </div>
-
-            {/* Actions: Edit + Ruler */}
-            <div className="flex flex-col gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onEdit}
-                className="h-7 w-7 rounded-lg text-primary hover:text-primary hover:bg-accent"
-              >
-                <Pencil className="h-3 w-3" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onToggleScrubber}
-                className={`h-7 w-7 rounded-lg hover:bg-accent ${isScrubberVisible ? 'bg-accent text-primary' : 'text-muted-foreground'}`}
-              >
-                <Ruler className="h-3 w-3" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Desktop Layout */}
-          <div className="hidden sm:grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-4">
-            {/* Flag */}
-            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center shadow-inner">
-              <span className={`${getCountryFlagClass(userLocation.country_code)} text-2xl`} />
-            </div>
-
-            {/* Name/Location */}
-            <div className="min-w-0 pr-4">
-              <h3 className="font-bold text-lg text-foreground truncate">You</h3>
-              <p className="text-sm text-muted-foreground font-medium truncate">{userLocation.city}</p>
-            </div>
-
-            {/* Weather & Air Quality */}
-            <div className="flex flex-col items-end w-28 gap-0.5">
-              {weather && timeOffsetMinutes === 0 && (
-                <>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base">{dayNightDisplay.icon}</span>
-                    <span className="font-semibold text-blue-600 dark:text-blue-400 text-base leading-tight whitespace-nowrap">{weather.temperature}°C</span>
-                  </div>
-                  {weather.airQuality?.aqi && (
-                    <span className={`text-xs leading-tight font-medium ${weather.airQuality.color}`}>
-                      AQI: {weather.airQuality.label}: {weather.airQuality.aqi}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Time + Status */}
-            <div className="text-right w-44">
-              <p className="text-3xl font-extrabold tabular-nums gradient-text">{formatTime(localTime)}</p>
-              {(!weather || timeOffsetMinutes !== 0) && (
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${dayNightDisplay.className}`}>
-                  <span>{dayNightDisplay.icon}</span>
-                  {dayNightDisplay.label}
-                </span>
-              )}
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onEdit}
-                className="h-9 w-9 rounded-xl text-primary hover:text-primary hover:bg-accent"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onToggleScrubber}
-                className={`h-9 w-9 rounded-xl hover:bg-accent ${isScrubberVisible ? 'bg-accent text-primary' : 'text-muted-foreground hover:text-primary'}`}
-              >
-                <Ruler className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+    <div className="border-b border-foreground py-5 md:py-7">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end gap-x-6 gap-y-2">
+        {/* Label, city, meta */}
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">You</p>
+          <h3 className="text-xl md:text-[22px] font-semibold mt-1 flex items-center gap-2 min-w-0">
+            <span className="truncate">{userLocation.city}</span>
+            {userLocation.country_code && (
+              <span className="flex-shrink-0 border border-foreground px-1 text-[11px] md:text-xs font-semibold leading-[18px] uppercase">
+                {userLocation.country_code}
+              </span>
+            )}
+          </h3>
+          <p className="text-[13px] md:text-sm text-muted-foreground mt-0.5 truncate">
+            {showWeather && (
+              <>
+                {weather.temperature}°C
+                {weather.airQuality?.aqi && <> · AQI {weather.airQuality.label} {weather.airQuality.aqi}</>}
+                {" · "}
+              </>
+            )}
+            {dayNightDisplay.label}
+          </p>
         </div>
 
-        {/* Time Scrubber - appears when ruler icon is clicked */}
-        {isScrubberVisible && (
-          <div className="border-t border-border p-4 sm:p-5">
-            <div className="flex items-center gap-2 sm:gap-4">
-              <span className="text-xs font-medium text-muted-foreground w-8 sm:w-12 text-center">
-                -12h
-              </span>
+        {/* Edit + time travel: top-right on mobile, after the time on desktop */}
+        <div className="flex gap-1 self-start md:self-end md:order-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            className="text-muted-foreground"
+            aria-label="Edit your location"
+          >
+            <Pencil className="h-4 w-4" strokeWidth={2} />
+          </Button>
+          <Button
+            size="icon"
+            onClick={onToggleScrubber}
+            aria-label={isScrubberVisible ? "Hide time shift" : "Shift time"}
+            aria-pressed={isScrubberVisible}
+          >
+            <Ruler className="h-4 w-4" strokeWidth={2} />
+          </Button>
+        </div>
 
-              <div className="flex-1 relative">
-                <input
-                  type="range"
-                  min="-12"
-                  max="12"
-                  step="0.25"
-                  value={sliderValue}
-                  onChange={handleSliderChange}
-                  aria-label="Time offset in hours"
-                  aria-valuetext={formatTimeOffset(timeOffsetMinutes)}
-                  className="w-full h-3 sm:h-2 bg-muted rounded-lg appearance-none cursor-pointer slider-thumb touch-action-none"
-                />
-                <div className="absolute top-0 left-1/2 w-px h-3 sm:h-2 bg-primary -translate-x-1/2 pointer-events-none" />
-              </div>
-
-              <span className="text-xs font-medium text-muted-foreground w-8 sm:w-12 text-center">
-                +12h
-              </span>
-            </div>
-
-            {isOffset && (
-              <div className="flex items-center justify-center gap-2 mt-3">
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground">
-                  {formatTimeOffset(timeOffsetMinutes)}
-                </span>
-                <button
-                  onClick={handleReset}
-                  className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
-                  aria-label="Reset to now"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        {/* Hero time */}
+        <p className="col-span-2 md:col-span-1 md:order-2 font-display font-extrabold text-8xl md:text-[104px] leading-[0.85] tracking-[-0.05em] tabular-nums whitespace-nowrap">
+          {timeDigits}<span className="text-[26px] md:text-[28px] tracking-normal ml-1.5">{timeMeridiem}</span>
+        </p>
       </div>
+
+      {/* Time shift strip - appears when the time-travel button is pressed */}
+      {isScrubberVisible && (
+        <div className="mt-5 bg-muted px-4 py-2 grid grid-cols-[auto_1fr_auto] md:grid-cols-[auto_1fr_auto_auto] items-center gap-x-4 gap-y-1">
+          <label htmlFor="time-shift" className="text-xs font-semibold uppercase tracking-[0.06em]">
+            Shift time
+          </label>
+          <input
+            id="time-shift"
+            type="range"
+            min="-12"
+            max="12"
+            step="0.5"
+            value={sliderValue}
+            onChange={handleSliderChange}
+            aria-valuetext={formatTimeOffset(timeOffsetMinutes)}
+            className="col-span-3 row-start-2 md:col-span-1 md:row-start-auto w-full h-11 cursor-pointer accent-primary"
+          />
+          <span className="justify-self-start md:justify-self-end font-display font-extrabold text-lg tabular-nums min-w-14" aria-live="polite">
+            {formatTimeOffset(timeOffsetMinutes)}
+          </span>
+          <button
+            onClick={handleReset}
+            className="h-11 px-5 border-2 border-foreground bg-background text-sm font-semibold hover:bg-foreground hover:text-background transition-colors"
+          >
+            Reset
+          </button>
+        </div>
+      )}
     </div>
   );
 }
