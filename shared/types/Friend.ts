@@ -8,6 +8,8 @@ export interface Friend {
   lng: number;
   order: number;
   userId: string;
+  email?: string | null;
+  avatar_url?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -19,6 +21,7 @@ export interface CreateFriendInput {
   timezone: string;
   lat: number;
   lng: number;
+  email?: string | null;
 }
 
 export interface UpdateFriendInput {
@@ -29,6 +32,7 @@ export interface UpdateFriendInput {
   lat?: number;
   lng?: number;
   order?: number;
+  email?: string | null;
 }
 
 export interface ReorderFriendsInput {
