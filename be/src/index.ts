@@ -1,4 +1,5 @@
 import express from "express";
+import crypto from "crypto";
 import cors from "cors";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
@@ -13,6 +14,27 @@ dotenv.config();
 const app = express();
 const port = Number(process.env.PORT) || 3001;
 const prisma = new PrismaClient();
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Normalizes an optional email from a request body.
+// Returns undefined when the field is absent, null when cleared, or the normalized email.
+// Throws on an invalid address.
+function normalizeEmail(raw: unknown): string | null | undefined {
+    if (raw === undefined) return undefined;
+    if (raw === null) return null;
+    if (typeof raw !== "string") throw new Error("Invalid email");
+    const email = raw.trim().toLowerCase();
+    if (!email) return null;
+    if (!EMAIL_RE.test(email)) throw new Error("Invalid email");
+    return email;
+}
+
+function gravatarUrl(email: string | null): string | null {
+    if (!email) return null;
+    const hash = crypto.createHash("sha256").update(email).digest("hex");
+    return `https://gravatar.com/avatar/${hash}?s=200&d=404`;
+}
 
 app.use(cors({
     origin: process.env.FRONTEND_URL || "http://localhost:8100",
@@ -64,6 +86,13 @@ app.post("/api/friends", async (req, res) => {
         return res.status(400).json({ error: "Missing required fields: name, city, timezone_id, country_code" });
     }
 
+    let email: string | null | undefined;
+    try {
+        email = normalizeEmail(req.body.email);
+    } catch {
+        return res.status(400).json({ error: "Invalid email address" });
+    }
+
     // Get the highest order_index for this user
     const lastFriend = await prisma.friend.findFirst({
         where: { userId: user.id },
@@ -79,6 +108,8 @@ app.post("/api/friends", async (req, res) => {
             city,
             timezone_id,
             country_code,
+            email: email ?? null,
+            avatar_url: gravatarUrl(email ?? null),
             order_index
         }
     });
@@ -96,6 +127,13 @@ app.put("/api/friends/:id", async (req, res) => {
     const { id } = req.params;
     const { name, city, timezone_id, country_code } = req.body;
 
+    let email: string | null | undefined;
+    try {
+        email = normalizeEmail(req.body.email);
+    } catch {
+        return res.status(400).json({ error: "Invalid email address" });
+    }
+
     // Verify the friend belongs to this user
     const existingFriend = await prisma.friend.findFirst({
         where: { id, userId: user.id }
@@ -111,7 +149,8 @@ app.put("/api/friends/:id", async (req, res) => {
             name: name ?? existingFriend.name,
             city: city ?? existingFriend.city,
             timezone_id: timezone_id ?? existingFriend.timezone_id,
-            country_code: country_code ?? existingFriend.country_code
+            country_code: country_code ?? existingFriend.country_code,
+            ...(email !== undefined && { email, avatar_url: gravatarUrl(email) })
         }
     });
 

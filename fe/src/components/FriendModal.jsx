@@ -11,8 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import cities from "@/data/cities.json";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function FriendModal({ open, onOpenChange, friend, onSave }) {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [citySearch, setCitySearch] = useState("");
   const [selectedCity, setSelectedCity] = useState(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -23,6 +26,7 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
   useEffect(() => {
     if (open) {
       setName(friend?.name || "");
+      setEmail(friend?.email || "");
       setCitySearch(friend?.city || "");
       setSelectedCity(
         friend
@@ -57,6 +61,7 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
     onSave({
       id: friend?.id,
       name: name.trim(),
+      email: email.trim() || null,
       city: selectedCity.name,
       timezone_id: selectedCity.timezone_id,
       country_code: selectedCity.country_code,
@@ -64,6 +69,7 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
 
     // Reset form
     setName("");
+    setEmail("");
     setCitySearch("");
     setSelectedCity(null);
     onOpenChange(false);
@@ -73,6 +79,7 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
     if (!open) {
       // Reset form when closing
       setName(friend?.name || "");
+      setEmail(friend?.email || "");
       setCitySearch(friend?.city || "");
       setSelectedCity(
         friend
@@ -87,7 +94,8 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
     onOpenChange(open);
   };
 
-  const isValid = name.trim() && selectedCity;
+  const emailValid = !email.trim() || EMAIL_RE.test(email.trim());
+  const isValid = name.trim() && selectedCity && emailValid;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -106,6 +114,28 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
               onChange={(e) => setName(e.target.value)}
               className="rounded-xl"
             />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="email" className="font-semibold">
+              Email <span className="font-normal text-muted-foreground">(optional, for photo)</span>
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              placeholder="friend@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="rounded-xl"
+            />
+            <p className={`text-xs ${emailValid ? "text-muted-foreground" : "text-destructive"}`}>
+              {emailValid
+                ? "Shows their Gravatar photo if they have one."
+                : "Enter a valid email address."}
+            </p>
           </div>
 
           <div className="grid gap-2 relative">

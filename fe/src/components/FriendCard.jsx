@@ -3,13 +3,9 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, GripVertical } from "lucide-react";
-import "flag-icons/css/flag-icons.min.css";
+import { FriendAvatar } from "@/components/FriendAvatar";
 import { getOffsetTime, formatTime, getDayNightState, getDayNightDisplay } from "@/utils/timeUtils";
 import { getWeatherForCity } from "@/utils/weatherUtils";
-
-function getCountryFlagClass(countryCode) {
-  return `fi fi-${countryCode.toLowerCase()}`;
-}
 
 export function FriendCard({ friend, timeOffsetMinutes = 0, onEdit, onDelete }) {
   const [weather, setWeather] = useState(null);
@@ -54,9 +50,12 @@ export function FriendCard({ friend, timeOffsetMinutes = 0, onEdit, onDelete }) 
               <GripVertical className="h-5 w-5" />
             </button>
 
-            <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shadow-inner flex-shrink-0">
-              <span className={`${getCountryFlagClass(friend.country_code)} text-xl`} />
-            </div>
+            <FriendAvatar
+              name={friend.name}
+              avatarUrl={friend.avatar_url}
+              countryCode={friend.country_code}
+              size="sm"
+            />
 
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-base text-foreground truncate leading-tight">{friend.name}</h3>
@@ -119,10 +118,13 @@ export function FriendCard({ friend, timeOffsetMinutes = 0, onEdit, onDelete }) 
               <GripVertical className="h-5 w-5" />
             </button>
 
-            {/* Flag */}
-            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center shadow-inner">
-              <span className={`${getCountryFlagClass(friend.country_code)} text-2xl`} />
-            </div>
+            {/* Avatar + flag badge */}
+            <FriendAvatar
+              name={friend.name}
+              avatarUrl={friend.avatar_url}
+              countryCode={friend.country_code}
+              size="md"
+            />
 
             {/* Name/Location - flexible to fill space */}
             <div className="min-w-0 pr-4">
