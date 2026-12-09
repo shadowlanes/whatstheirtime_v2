@@ -166,13 +166,10 @@ export function FriendModal({ open, onOpenChange, friend, onSave }) {
                     className="w-full px-4 py-3 text-left hover:bg-muted transition-colors flex items-center gap-3 border-b border-muted last:border-b-0"
                     onMouseDown={() => handleCitySelect(city)}
                   >
-                    <span
-                      className={`fi fi-${city.country_code.toLowerCase()} text-lg`}
-                    />
-                    <span className="font-medium">{city.name}</span>
-                    <span className="text-xs text-muted-foreground ml-auto border border-foreground px-1.5 py-0.5 font-semibold">
+                    <span className="w-8 flex-shrink-0 border border-foreground text-center text-[11px] font-semibold leading-[18px] uppercase">
                       {city.country_code}
                     </span>
+                    <span className="font-medium">{city.name}</span>
                   </button>
                 ))}
               </div>
