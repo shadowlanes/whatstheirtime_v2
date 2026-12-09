@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, Ruler, RotateCcw } from "lucide-react";
-import { DateTime } from "luxon";
 import "flag-icons/css/flag-icons.min.css";
 import { getOffsetTime, formatTime, getDayNightState, getDayNightDisplay, formatTimeOffset } from "@/utils/timeUtils";
 import { getWeatherForCity } from "@/utils/weatherUtils";
@@ -19,21 +18,12 @@ export function YouCard({
   isScrubberVisible
 }) {
   const [weather, setWeather] = useState(null);
-  const [userTime, setUserTime] = useState(DateTime.now());
 
   useEffect(() => {
     if (userLocation?.city) {
       getWeatherForCity(userLocation.city).then(setWeather);
     }
   }, [userLocation?.city]);
-
-  // Update user time every minute for scrubber
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setUserTime(DateTime.now());
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Empty state when no location set
   if (!userLocation || !userLocation.city) {
@@ -56,7 +46,6 @@ export function YouCard({
   const dayNightDisplay = getDayNightDisplay(dayNightState);
 
   // Scrubber handlers
-  const offsetTime = userTime.plus({ minutes: timeOffsetMinutes });
   const isOffset = timeOffsetMinutes !== 0;
   const sliderValue = timeOffsetMinutes / 60;
 
