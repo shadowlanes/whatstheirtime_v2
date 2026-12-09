@@ -33,7 +33,7 @@ function normalizeEmail(raw: unknown): string | null | undefined {
 function gravatarUrl(email: string | null): string | null {
     if (!email) return null;
     const hash = crypto.createHash("sha256").update(email).digest("hex");
-    return `https://gravatar.com/avatar/${hash}?s=200&d=404`;
+    return `https://secure.gravatar.com/avatar/${hash}?s=200&d=404`;
 }
 
 app.use(cors({
