@@ -132,27 +132,6 @@ export function formatTime(dt) {
 }
 
 /**
- * Smart date formatting with relative labels
- * @param {DateTime} friendTime - Friend's current time
- * @param {DateTime} userTime - User's current time (with offset)
- * @returns {string} Smart formatted date
- */
-export function formatSmartDate(friendTime, userTime) {
-  const diffInDays = friendTime.startOf('day').diff(userTime.startOf('day'), 'days').days;
-
-  if (diffInDays === 0) {
-    return 'Today';
-  } else if (diffInDays === 1) {
-    return 'Tomorrow';
-  } else if (diffInDays === -1) {
-    return 'Yesterday';
-  } else {
-    // Full date format for dates beyond 24h
-    return friendTime.toFormat('EEE, MMM d');
-  }
-}
-
-/**
  * Format time offset for display
  * @param {number} offsetMinutes - Offset in minutes
  * @returns {string} Formatted offset (e.g., "+2h 30m", "Now", "-1h")

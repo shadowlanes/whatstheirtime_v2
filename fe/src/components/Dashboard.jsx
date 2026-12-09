@@ -50,7 +50,6 @@ export function Dashboard({ user, onSignOut }) {
 
   // User location state
   const [userLocation, setUserLocation] = useState(null);
-  const [loadingLocation, setLoadingLocation] = useState(true);
   const [userLocationModalOpen, setUserLocationModalOpen] = useState(false);
   const [isScrubberVisible, setIsScrubberVisible] = useState(false);
 
@@ -95,8 +94,6 @@ export function Dashboard({ user, onSignOut }) {
     } catch (err) {
       console.error("Error fetching user location:", err);
       setUserLocation(null);
-    } finally {
-      setLoadingLocation(false);
     }
   }, []);
 
@@ -221,7 +218,7 @@ export function Dashboard({ user, onSignOut }) {
           credentials: "include",
           body: JSON.stringify(updates),
         });
-      } catch (err) {
+      } catch {
         // Revert on error
         fetchFriends();
         setError("Failed to save new order");

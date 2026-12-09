@@ -19,7 +19,5 @@ export const auth = betterAuth({
     trustedOrigins: [
         "http://localhost:8100",
         `${process.env.FRONTEND_URL}`,
-        "whatstheirtime://",  // Mobile deep link
-        "exp://",             // Expo Go (dev)
     ]
 });
