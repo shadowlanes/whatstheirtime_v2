@@ -158,31 +158,3 @@ export async function refreshWeatherForCity(city) {
   localStorage.removeItem(cacheKey);
   return getWeatherForCity(city);
 }
-
-// Clear all cached weather data
-export function clearAllWeatherCache() {
-  const keys = Object.keys(localStorage);
-  keys.forEach((key) => {
-    if (key.startsWith("weather_")) {
-      localStorage.removeItem(key);
-    }
-  });
-}
-
-// Get all cached weather with their ages
-export function getAllCachedWeather() {
-  const cached = {};
-  const keys = Object.keys(localStorage);
-  keys.forEach((key) => {
-    if (key.startsWith("weather_")) {
-      const city = key.replace("weather_", "");
-      const item = JSON.parse(localStorage.getItem(key));
-      cached[city] = {
-        ...item.data,
-        age: Date.now() - item.timestamp,
-        isValid: isCacheValid(item.timestamp),
-      };
-    }
-  });
-  return cached;
-}
