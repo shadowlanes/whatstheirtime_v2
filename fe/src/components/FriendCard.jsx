@@ -140,7 +140,7 @@ export function FriendCard({ friend, timeOffsetMinutes = 0, onEdit, onDelete }) 
         </div>
 
         {/* Desktop layout */}
-        <div className="hidden md:grid grid-cols-[28px_44px_minmax(0,1fr)_130px_200px_auto] items-center gap-4 py-4">
+        <div className="hidden md:grid grid-cols-[28px_44px_minmax(0,1fr)_auto_200px_auto] items-center gap-4 py-4">
           <button
             className="cursor-grab active:cursor-grabbing touch-none text-[#9A9A9A] hover:text-foreground transition-colors h-11 flex items-center justify-center"
             aria-label={`Drag to reorder ${friend.name}`}
