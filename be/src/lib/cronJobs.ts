@@ -3,8 +3,9 @@ import { getAllUniqueCities, updateWeatherForCities } from "./weatherService";
 
 // Initialize all cron jobs
 export function initializeCronJobs(): void {
-  // Run hourly weather update at the start of each hour (0 * * * *)
-  cron.schedule("0 * * * *", async () => {
+  // Run hourly weather update at :17, away from the top of the hour when
+  // many other free-tier clients are likely to call Open-Meteo
+  cron.schedule("17 * * * *", async () => {
     console.log("[CRON] Starting hourly weather update...");
     try {
       const cities = await getAllUniqueCities();
@@ -18,5 +19,5 @@ export function initializeCronJobs(): void {
     }
   });
 
-  console.log("[CRON] Weather update cron job initialized (runs hourly at start of hour)");
+  console.log("[CRON] Weather update cron job initialized (runs hourly at :17)");
 }

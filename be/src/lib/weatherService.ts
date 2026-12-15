@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Weather } from "@prisma/client";
 import citiesData from "../data/cities.json";
 
 const prisma = new PrismaClient();
@@ -128,121 +128,177 @@ export function getCityCoordinates(city: string): { latitude: number; longitude:
   return CITY_COORDINATES[city] || null;
 }
 
-// Fetch weather and air quality from Open-Meteo API and store in DB
-export async function fetchAndStoreWeather(city: string): Promise<WeatherData | null> {
-  try {
-    const coords = getCityCoordinates(city);
-    if (!coords) {
-      console.warn(`Coordinates not found for city: ${city}`);
-      return null;
+// Open-Meteo accepts comma-separated coordinates, so many cities fit in one request
+const MAX_CITIES_PER_REQUEST = 50;
+const REQUEST_TIMEOUT_MS = 10_000;
+
+// Waits between attempts in the cron job. They add up to over a minute so that a
+// per-minute rate limit has time to reset.
+const CRON_RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
+
+const FRESH_FOR_MS = 60 * 60 * 1000;
+// When a refresh fails, keep serving the saved reading up to this age
+const MAX_STALE_MS = 6 * 60 * 60 * 1000;
+// After a failed on-demand fetch, don't call the API for that city again for this long
+const FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
+
+// City name -> time (ms) before which on-demand requests must not call the API
+const retryNotBefore = new Map<string, number>();
+
+interface OpenMeteoLocation {
+  current: Record<string, number | null>;
+}
+
+// Call Open-Meteo, retrying rate limits (429), server errors and network failures
+async function fetchOpenMeteo(
+  url: string,
+  label: string,
+  retryDelaysMs: number[]
+): Promise<OpenMeteoLocation[]> {
+  for (let attempt = 0; ; attempt++) {
+    let failure: string;
+    let retryable = true;
+
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      if (response.ok) {
+        const body = await response.json();
+        // A single location comes back as an object, several as an array
+        return Array.isArray(body) ? body : [body];
+      }
+      // The body says which limit was hit
+      const detail = (await response.text()).slice(0, 200);
+      failure = `${response.status} ${response.statusText} ${detail}`.trim();
+      retryable = response.status === 429 || response.status >= 500;
+    } catch (error) {
+      failure = String(error);
     }
 
-    const { latitude, longitude } = coords;
-
-    // Fetch both weather and air quality in parallel
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code&temperature_unit=celsius&timezone=auto`;
-    const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}&current=us_aqi,pm10,pm2_5`;
-
-    const [weatherResponse, airQualityResponse] = await Promise.all([
-      fetch(weatherUrl),
-      fetch(airQualityUrl),
-    ]);
-
-    if (!weatherResponse.ok) {
-      throw new Error(`Weather API error: ${weatherResponse.statusText}`);
+    if (!retryable || attempt >= retryDelaysMs.length) {
+      throw new Error(`${label} API error: ${failure}`);
     }
 
-    const weatherData = await weatherResponse.json();
-    const current = weatherData.current;
-
-    let aqi: number | null = null;
-    let pm10: number | null = null;
-    let pm25: number | null = null;
-
-    // Air quality might fail, store weather with null AQI
-    if (airQualityResponse.ok) {
-      const aqData = await airQualityResponse.json();
-      const aqCurrent = aqData.current;
-      aqi = aqCurrent.us_aqi || null;
-      pm10 = aqCurrent.pm10 || null;
-      pm25 = aqCurrent.pm2_5 || null;
-    }
-
-    const temperature = Math.round(current.temperature_2m);
-    const weatherCode = current.weather_code;
-
-    // Upsert to database
-    await prisma.weather.upsert({
-      where: { city },
-      update: {
-        temperature,
-        weatherCode,
-        aqi,
-        pm10,
-        pm25,
-      },
-      create: {
-        city,
-        temperature,
-        weatherCode,
-        aqi,
-        pm10,
-        pm25,
-      },
-    });
-
-    // Return formatted data
-    const aqInfo = getAirQualityInfo(aqi);
-    return {
-      temperature,
-      weatherCode,
-      weatherDescription: WEATHER_CODE_DESCRIPTIONS[weatherCode] || "Unknown",
-      weatherCategory: getWeatherCategory(weatherCode),
-      aqi: aqi || undefined,
-      pm10: pm10 || undefined,
-      pm25: pm25 || undefined,
-      aqiCategory: aqInfo.category,
-      aqiLabel: aqInfo.label,
-      aqiColor: aqInfo.color,
-      fetchedAt: new Date().toISOString(),
-    };
-  } catch (error) {
-    console.error(`Error fetching weather for ${city}:`, error);
-    return null;
+    const delay = retryDelaysMs[attempt] + Math.random() * 1000;
+    console.warn(`${label} API error: ${failure}. Retrying in ${Math.round(delay / 1000)}s`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
 }
 
-// Get weather for city - return from DB if fresh (<60 min), else fetch
+// Convert a saved weather row to the API response format
+function toWeatherData(row: Weather): WeatherData {
+  const aqInfo = getAirQualityInfo(row.aqi);
+  return {
+    temperature: row.temperature,
+    weatherCode: row.weatherCode,
+    weatherDescription: WEATHER_CODE_DESCRIPTIONS[row.weatherCode] || "Unknown",
+    weatherCategory: getWeatherCategory(row.weatherCode),
+    aqi: row.aqi || undefined,
+    pm10: row.pm10 || undefined,
+    pm25: row.pm25 || undefined,
+    aqiCategory: aqInfo.category,
+    aqiLabel: aqInfo.label,
+    aqiColor: aqInfo.color,
+    fetchedAt: row.lastUpdated.toISOString(),
+  };
+}
+
+// Fetch weather and air quality for up to MAX_CITIES_PER_REQUEST cities, one request
+// per API, and store them in DB. Cities that failed are missing from the result.
+async function fetchAndStoreWeather(
+  cities: string[],
+  retryDelaysMs: number[] = []
+): Promise<Map<string, WeatherData>> {
+  const stored = new Map<string, WeatherData>();
+
+  const locations = cities.flatMap((city) => {
+    const coords = getCityCoordinates(city);
+    if (!coords) console.warn(`Coordinates not found for city: ${city}`);
+    return coords ? [{ city, ...coords }] : [];
+  });
+  if (locations.length === 0) return stored;
+
+  const coordinates =
+    `latitude=${locations.map((l) => l.latitude).join(",")}` +
+    `&longitude=${locations.map((l) => l.longitude).join(",")}`;
+  const weatherUrl = `https://api.open-meteo.com/v1/forecast?${coordinates}&current=temperature_2m,weather_code&temperature_unit=celsius&timezone=auto`;
+  const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?${coordinates}&current=us_aqi,pm10,pm2_5`;
+
+  const [weatherResult, airQualityResult] = await Promise.allSettled([
+    fetchOpenMeteo(weatherUrl, "Weather", retryDelaysMs),
+    fetchOpenMeteo(airQualityUrl, "Air quality", retryDelaysMs),
+  ]);
+
+  if (airQualityResult.status === "rejected") {
+    console.error("Error fetching air quality:", airQualityResult.reason);
+  }
+  if (weatherResult.status === "rejected") {
+    console.error(`Error fetching weather for ${cities.join(", ")}:`, weatherResult.reason);
+    return stored;
+  }
+
+  for (const [index, { city }] of locations.entries()) {
+    try {
+      const current = weatherResult.value[index]?.current;
+      if (current?.temperature_2m == null || current.weather_code == null) {
+        throw new Error("Weather missing from API response");
+      }
+
+      // Without air quality data, leave these fields out so the last saved values stay
+      const aqCurrent =
+        airQualityResult.status === "fulfilled"
+          ? airQualityResult.value[index]?.current
+          : undefined;
+      const values = {
+        temperature: Math.round(current.temperature_2m),
+        weatherCode: current.weather_code,
+        ...(aqCurrent && {
+          aqi: aqCurrent.us_aqi || null,
+          pm10: aqCurrent.pm10 || null,
+          pm25: aqCurrent.pm2_5 || null,
+        }),
+      };
+
+      const row = await prisma.weather.upsert({
+        where: { city },
+        update: values,
+        create: { city, ...values },
+      });
+      stored.set(city, toWeatherData(row));
+    } catch (error) {
+      console.error(`Error storing weather for ${city}:`, error);
+    }
+  }
+
+  return stored;
+}
+
+// Get weather for city - return from DB if fresh (<60 min), else fetch.
+// If the fetch fails, fall back to the saved reading.
 export async function getWeatherForCity(city: string): Promise<WeatherData | null> {
+  // Unknown cities can't be fetched or stored
+  if (!getCityCoordinates(city)) return null;
+
   try {
-    // Check database for existing weather data
     const dbWeather = await prisma.weather.findUnique({
       where: { city },
     });
+    const ageMs = dbWeather ? Date.now() - dbWeather.lastUpdated.getTime() : Infinity;
 
-    // If data exists and is less than 60 minutes old, return it
-    if (dbWeather) {
-      const ageInMinutes = (Date.now() - dbWeather.lastUpdated.getTime()) / (1000 * 60);
-      if (ageInMinutes < 60) {
-        const aqInfo = getAirQualityInfo(dbWeather.aqi);
-        return {
-          temperature: dbWeather.temperature,
-          weatherCode: dbWeather.weatherCode,
-          weatherDescription: WEATHER_CODE_DESCRIPTIONS[dbWeather.weatherCode] || "Unknown",
-          weatherCategory: getWeatherCategory(dbWeather.weatherCode),
-          aqi: dbWeather.aqi || undefined,
-          pm10: dbWeather.pm10 || undefined,
-          pm25: dbWeather.pm25 || undefined,
-          aqiCategory: aqInfo.category,
-          aqiLabel: aqInfo.label,
-          aqiColor: aqInfo.color,
-          fetchedAt: dbWeather.lastUpdated.toISOString(),
-        };
-      }
+    if (dbWeather && ageMs < FRESH_FOR_MS) {
+      return toWeatherData(dbWeather);
     }
 
-    // Data is stale or doesn't exist, fetch fresh data
-    return await fetchAndStoreWeather(city);
+    // Data is stale or doesn't exist, fetch fresh data unless a recent attempt failed
+    if (Date.now() >= (retryNotBefore.get(city) ?? 0)) {
+      const fresh = (await fetchAndStoreWeather([city])).get(city);
+      if (fresh) {
+        retryNotBefore.delete(city);
+        return fresh;
+      }
+      retryNotBefore.set(city, Date.now() + FAILURE_COOLDOWN_MS);
+    }
+
+    return dbWeather && ageMs < MAX_STALE_MS ? toWeatherData(dbWeather) : null;
   } catch (error) {
     console.error(`Error getting weather for ${city}:`, error);
     return null;
@@ -281,21 +337,20 @@ export async function getAllUniqueCities(): Promise<string[]> {
 export async function updateWeatherForCities(cities: string[]): Promise<void> {
   console.log(`Updating weather for ${cities.length} cities...`);
 
-  const results = await Promise.allSettled(
-    cities.map((city) => fetchAndStoreWeather(city))
-  );
-
   let successCount = 0;
-  let failureCount = 0;
 
-  results.forEach((result, index) => {
-    if (result.status === "fulfilled" && result.value) {
-      successCount++;
-    } else {
-      failureCount++;
-      console.error(`Failed to update weather for ${cities[index]}`);
+  for (let i = 0; i < cities.length; i += MAX_CITIES_PER_REQUEST) {
+    const batch = cities.slice(i, i + MAX_CITIES_PER_REQUEST);
+    const stored = await fetchAndStoreWeather(batch, CRON_RETRY_DELAYS_MS);
+    successCount += stored.size;
+
+    const failed = batch.filter((city) => !stored.has(city));
+    if (failed.length > 0) {
+      console.error(`Failed to update weather for ${failed.join(", ")}`);
     }
-  });
+  }
 
-  console.log(`Weather update complete: ${successCount} succeeded, ${failureCount} failed`);
+  console.log(
+    `Weather update complete: ${successCount} succeeded, ${cities.length - successCount} failed`
+  );
 }
