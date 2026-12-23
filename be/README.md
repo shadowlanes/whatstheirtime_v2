@@ -32,7 +32,7 @@ Express + TypeScript API with Prisma (PostgreSQL) and Better Auth (Google sign-i
    ```
 
 ## Scripts
-- `npm run dev`: run from source with `ts-node`
+- `npm run dev`: run from source with `tsx`
 - `npm run build` / `npm start`: compile to `dist/` and run it
 - `npm run migrate`: apply pending migrations (`prisma migrate deploy`)
 
