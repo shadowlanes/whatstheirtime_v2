@@ -8,8 +8,20 @@ import { auth } from "./lib/auth";
 import { PrismaClient } from "@prisma/client";
 import { getWeatherForCity } from "./lib/weatherService";
 import { initializeCronJobs } from "./lib/cronJobs";
+import { logger } from "./lib/logger";
+import { asyncHandler, errorHandler, requestLogger } from "./lib/httpLogging";
 
 dotenv.config();
+
+// Log crashes as structured errors, then exit so the container restarts
+process.on("uncaughtException", (err) => {
+    logger.fatal({ err }, "Uncaught exception");
+    process.exit(1);
+});
+process.on("unhandledRejection", (reason) => {
+    logger.fatal({ err: reason }, "Unhandled promise rejection");
+    process.exit(1);
+});
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -36,6 +48,8 @@ function gravatarUrl(email: string | null): string | null {
     return `https://secure.gravatar.com/avatar/${hash}?s=200&d=404`;
 }
 
+app.use(requestLogger);
+
 app.use(cors({
     origin: process.env.FRONTEND_URL || "http://localhost:8100",
     credentials: true
@@ -59,7 +73,7 @@ async function getAuthenticatedUser(req: express.Request) {
 }
 
 // GET /api/friends - Get all friends for authenticated user
-app.get("/api/friends", async (req, res) => {
+app.get("/api/friends", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -71,10 +85,10 @@ app.get("/api/friends", async (req, res) => {
     });
 
     res.json(friends);
-});
+}));
 
 // POST /api/friends - Create a new friend
-app.post("/api/friends", async (req, res) => {
+app.post("/api/friends", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -115,10 +129,10 @@ app.post("/api/friends", async (req, res) => {
     });
 
     res.status(201).json(friend);
-});
+}));
 
 // PUT /api/friends/:id - Update a friend
-app.put("/api/friends/:id", async (req, res) => {
+app.put("/api/friends/:id", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -155,10 +169,10 @@ app.put("/api/friends/:id", async (req, res) => {
     });
 
     res.json(friend);
-});
+}));
 
 // PATCH /api/friends/reorder - Reorder friends
-app.patch("/api/friends/reorder", async (req, res) => {
+app.patch("/api/friends/reorder", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -181,10 +195,10 @@ app.patch("/api/friends/reorder", async (req, res) => {
     );
 
     res.json({ success: true });
-});
+}));
 
 // DELETE /api/friends/:id - Delete a friend
-app.delete("/api/friends/:id", async (req, res) => {
+app.delete("/api/friends/:id", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -204,10 +218,10 @@ app.delete("/api/friends/:id", async (req, res) => {
     await prisma.friend.delete({ where: { id } });
 
     res.status(204).send();
-});
+}));
 
 // GET /api/user/location - Get user's location
-app.get("/api/user/location", async (req, res) => {
+app.get("/api/user/location", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -223,10 +237,10 @@ app.get("/api/user/location", async (req, res) => {
         timezone_id: userData?.timezone_id || null,
         country_code: userData?.country_code || null
     });
-});
+}));
 
 // PUT /api/user/location - Update user's location
-app.put("/api/user/location", async (req, res) => {
+app.put("/api/user/location", asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
         return res.status(401).json({ error: "Unauthorized" });
@@ -255,10 +269,10 @@ app.put("/api/user/location", async (req, res) => {
     });
 
     res.json(updatedUser);
-});
+}));
 
 // GET /api/weather/:city - Get weather for a city (public endpoint)
-app.get("/api/weather/:city", async (req, res) => {
+app.get("/api/weather/:city", asyncHandler(async (req, res) => {
     const { city } = req.params;
 
     if (!city) {
@@ -274,23 +288,26 @@ app.get("/api/weather/:city", async (req, res) => {
 
         res.json(weatherData);
     } catch (error) {
-        console.error(`Error fetching weather for ${city}:`, error);
+        req.log.error({ err: error, city }, "Error fetching weather");
         res.status(500).json({ error: "Internal server error" });
     }
-});
+}));
 
 // Example protected route
-app.get("/api/protected", async (req, res) => {
+app.get("/api/protected", asyncHandler(async (req, res) => {
     const session = await auth.api.getSession({ headers: req.headers as unknown as Headers });
     if (!session) {
         return res.status(401).json({ error: "Unauthorized" });
     }
     res.json({ message: "Hello from protected route!", user: session.user });
-});
+}));
+
+// Must stay after all routes
+app.use(errorHandler);
 
 // Initialize cron jobs
 initializeCronJobs();
 
 app.listen(port, '0.0.0.0', () => {
-    console.log(`Server running at http://0.0.0.0:${port}`);
+    logger.info({ port }, "Server started");
 });

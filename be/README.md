@@ -19,6 +19,7 @@ Express + TypeScript API with Prisma (PostgreSQL) and Better Auth (Google sign-i
    | `BETTER_AUTH_URL` | Public URL of this backend, used for the OAuth callback |
    | `BETTER_AUTH_SECRET` | Secret used to sign sessions |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth credentials |
+   | `LOG_LEVEL` | Optional lowest level to log: `debug`, `info` (default), `warn`, `error` |
 
 3. Apply migrations:
    ```bash
@@ -32,7 +33,7 @@ Express + TypeScript API with Prisma (PostgreSQL) and Better Auth (Google sign-i
    ```
 
 ## Scripts
-- `npm run dev`: run from source with `tsx`
+- `npm run dev`: run from source with `tsx`, with readable logs from `pino-pretty`
 - `npm run build` / `npm start`: compile to `dist/` and run it
 - `npm run migrate`: apply pending migrations (`prisma migrate deploy`)
 
@@ -54,3 +55,8 @@ All routes are in `src/index.ts`. Routes marked 🔒 need a signed-in session an
 
 ## Weather
 `src/lib/weatherService.ts` fetches weather and air quality from Open-Meteo using city coordinates from `src/data/cities.json`, and caches them in the `Weather` table for 60 minutes. `src/lib/cronJobs.ts` refreshes every city in use at the start of each hour.
+
+## Logging
+Logs are JSON lines on stdout, written with Pino (`src/lib/logger.ts`), so Dozzle can show and filter them by level. Use `logger`, or `req.log` inside a route, instead of `console`, and pass errors as `err`: `logger.error({ err, city }, "Error storing weather")`.
+
+Each request except the healthcheck is logged once: 5xx as `error`, 4xx as `warn`, the rest as `info`. Headers and query strings are left out because they contain session cookies and OAuth codes. Wrap async routes in `asyncHandler` so that their errors are logged and return a 500.

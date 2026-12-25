@@ -1,7 +1,9 @@
 import { PrismaClient, type Weather } from "@prisma/client";
 import citiesData from "../data/cities.json";
+import { logger } from "./logger";
 
 const prisma = new PrismaClient();
+const log = logger.child({ module: "weather" });
 
 interface City {
   name: string;
@@ -179,7 +181,10 @@ async function fetchOpenMeteo(
     }
 
     const delay = retryDelaysMs[attempt] + Math.random() * 1000;
-    console.warn(`${label} API error: ${failure}. Retrying in ${Math.round(delay / 1000)}s`);
+    log.warn(
+      { api: label, failure, attempt: attempt + 1, retryInMs: Math.round(delay) },
+      `${label} API error, retrying`
+    );
     await new Promise((resolve) => setTimeout(resolve, delay));
   }
 }
@@ -212,7 +217,7 @@ async function fetchAndStoreWeather(
 
   const locations = cities.flatMap((city) => {
     const coords = getCityCoordinates(city);
-    if (!coords) console.warn(`Coordinates not found for city: ${city}`);
+    if (!coords) log.warn({ city }, "Coordinates not found for city");
     return coords ? [{ city, ...coords }] : [];
   });
   if (locations.length === 0) return stored;
@@ -229,10 +234,10 @@ async function fetchAndStoreWeather(
   ]);
 
   if (airQualityResult.status === "rejected") {
-    console.error("Error fetching air quality:", airQualityResult.reason);
+    log.error({ err: airQualityResult.reason, cities }, "Error fetching air quality");
   }
   if (weatherResult.status === "rejected") {
-    console.error(`Error fetching weather for ${cities.join(", ")}:`, weatherResult.reason);
+    log.error({ err: weatherResult.reason, cities }, "Error fetching weather");
     return stored;
   }
 
@@ -265,7 +270,7 @@ async function fetchAndStoreWeather(
       });
       stored.set(city, toWeatherData(row));
     } catch (error) {
-      console.error(`Error storing weather for ${city}:`, error);
+      log.error({ err: error, city }, "Error storing weather");
     }
   }
 
@@ -300,7 +305,7 @@ export async function getWeatherForCity(city: string): Promise<WeatherData | nul
 
     return dbWeather && ageMs < MAX_STALE_MS ? toWeatherData(dbWeather) : null;
   } catch (error) {
-    console.error(`Error getting weather for ${city}:`, error);
+    log.error({ err: error, city }, "Error getting weather");
     return null;
   }
 }
@@ -328,14 +333,14 @@ export async function getAllUniqueCities(): Promise<string[]> {
 
     return Array.from(cities);
   } catch (error) {
-    console.error("Error getting unique cities:", error);
+    log.error({ err: error }, "Error getting unique cities");
     return [];
   }
 }
 
 // Update weather for multiple cities (used by cron job)
 export async function updateWeatherForCities(cities: string[]): Promise<void> {
-  console.log(`Updating weather for ${cities.length} cities...`);
+  log.info({ cityCount: cities.length }, "Updating weather");
 
   let successCount = 0;
 
@@ -346,11 +351,12 @@ export async function updateWeatherForCities(cities: string[]): Promise<void> {
 
     const failed = batch.filter((city) => !stored.has(city));
     if (failed.length > 0) {
-      console.error(`Failed to update weather for ${failed.join(", ")}`);
+      log.error({ cities: failed }, "Failed to update weather for some cities");
     }
   }
 
-  console.log(
-    `Weather update complete: ${successCount} succeeded, ${cities.length - successCount} failed`
+  log.info(
+    { succeeded: successCount, failed: cities.length - successCount },
+    "Weather update complete"
   );
 }

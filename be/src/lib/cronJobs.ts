@@ -1,23 +1,26 @@
 import cron from "node-cron";
+import { logger } from "./logger";
 import { getAllUniqueCities, updateWeatherForCities } from "./weatherService";
+
+const log = logger.child({ module: "cron" });
 
 // Initialize all cron jobs
 export function initializeCronJobs(): void {
   // Run hourly weather update at :17, away from the top of the hour when
   // many other free-tier clients are likely to call Open-Meteo
   cron.schedule("17 * * * *", async () => {
-    console.log("[CRON] Starting hourly weather update...");
+    log.info("Starting hourly weather update");
     try {
       const cities = await getAllUniqueCities();
       if (cities.length > 0) {
         await updateWeatherForCities(cities);
       } else {
-        console.log("[CRON] No cities to update");
+        log.info("No cities to update");
       }
     } catch (error) {
-      console.error("[CRON] Error in hourly weather update:", error);
+      log.error({ err: error }, "Error in hourly weather update");
     }
   });
 
-  console.log("[CRON] Weather update cron job initialized (runs hourly at :17)");
+  log.info("Weather update cron job initialized (runs hourly at :17)");
 }
